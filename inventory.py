@@ -37,6 +37,20 @@ def remove_item(name: str, quantity: int) -> dict:
     return inventory
 
 
+def export_snapshot(name: str) -> Path:
+    snapshot_path = Path("snapshots/" + name + ".json")
+    snapshot_path.parent.mkdir(exist_ok=True)
+    snapshot_path.write_text(json.dumps(load_inventory(), indent=2))
+    return snapshot_path
+
+
+def restore_snapshot(name: str) -> dict:
+    snapshot_path = Path("snapshots/" + name + ".json")
+    inventory = json.loads(snapshot_path.read_text())
+    save_inventory(inventory)
+    return inventory
+
+
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Tiny inventory tracker.")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -49,6 +63,12 @@ def _build_parser() -> argparse.ArgumentParser:
     remove_parser.add_argument("name")
     remove_parser.add_argument("quantity", type=int)
 
+    snapshot_parser = sub.add_parser("snapshot", help="Save the current inventory under a name.")
+    snapshot_parser.add_argument("name")
+
+    restore_parser = sub.add_parser("restore", help="Restore the inventory from a saved snapshot.")
+    restore_parser.add_argument("name")
+
     return parser
 
 
@@ -60,6 +80,10 @@ def main() -> None:
         print(add_item(args.name, args.quantity))
     elif args.command == "remove":
         print(remove_item(args.name, args.quantity))
+    elif args.command == "snapshot":
+        print(export_snapshot(args.name))
+    elif args.command == "restore":
+        print(restore_snapshot(args.name))
 
 
 if __name__ == "__main__":
